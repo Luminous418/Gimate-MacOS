@@ -160,16 +160,19 @@ struct ContentView: View {
             }
 
             GroupBox("Chassis LEDs") {
-                Toggle("Power LED", isOn: $powerLed)
-                    .onChange(of: powerLed) { _, v in
-                        powerLedPref = v
-                        applyLeds()
-                    }
-                Toggle("Battery LED", isOn: $batteryLed)
-                    .onChange(of: batteryLed) { _, v in
-                        batteryLedPref = v
-                        applyLeds()
-                    }
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Power LED", isOn: $powerLed)
+                        .onChange(of: powerLed) { _, v in
+                            powerLedPref = v
+                            applyLeds()
+                        }
+                    Toggle("Battery LED", isOn: $batteryLed)
+                        .onChange(of: batteryLed) { _, v in
+                            batteryLedPref = v
+                            applyLeds()
+                        }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.callout)
 
