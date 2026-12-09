@@ -18,6 +18,17 @@ struct BatteryInfo {
     var chargePercent: Int { percent }
 }
 
+/// Physical memory usage, from the Mach VM statistics. "Used" is total minus
+/// free and reclaimable (inactive) pages, which is what Activity Monitor shows.
+struct MemoryInfo {
+    var total: UInt64 = 0
+    var used: UInt64 = 0
+
+    var percent: Int {
+        total > 0 ? Int((Double(used) / Double(total) * 100).rounded()) : 0
+    }
+}
+
 /// Reads the snapshot published by GiMATEEC.kext (IORegistry properties).
 struct ECSnapshot {
     var mapped = false
@@ -33,6 +44,33 @@ struct ECSnapshot {
 }
 
 enum EC {
+    private static let hostPort: mach_port_t = mach_host_self()
+
+    static func memory() -> MemoryInfo {
+        var m = MemoryInfo()
+        m.total = ProcessInfo.processInfo.physicalMemory
+        guard m.total > 0 else { return m }
+
+        var stats = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.stride
+                                           / MemoryLayout<integer_t>.stride)
+        let kr = withUnsafeMutablePointer(to: &stats) { p in
+            p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(hostPort, HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard kr == KERN_SUCCESS else { return m }
+
+        let page = UInt64(vm_kernel_page_size)
+        guard page > 0 else { return m }
+        let totalPages = m.total / page
+        // free_count includes the speculative pages, which are not really free.
+        let reallyFree = UInt64(stats.free_count) - UInt64(stats.speculative_count)
+        let reclaimable = reallyFree + UInt64(stats.inactive_count)
+        m.used = (totalPages > reclaimable ? totalPages - reclaimable : 0) * page
+        return m
+    }
+
     static func battery() -> BatteryInfo? {
         let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard svc != 0 else { return nil }

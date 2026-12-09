@@ -67,6 +67,7 @@ struct ContentView: View {
     @AppStorage("fanModePref") private var fanPref = 0
     @AppStorage("chargePref") private var chargePref = 80
     @State private var battery: BatteryInfo?
+    @State private var memory = MemoryInfo()
     @State private var batteryLed = true
     @State private var powerLed = true
     @AppStorage("batteryLedPref") private var batteryLedPref = true
@@ -88,6 +89,13 @@ struct ContentView: View {
         return "\(s.ctmp) °C"
     }
 
+    private var ramText: String {
+        guard memory.total > 0 else { return "--" }
+        let used = Double(memory.used) / 1_073_741_824
+        let total = Double(memory.total) / 1_073_741_824
+        return String(format: "%.1f / %.0f GB (%d %%)", used, total, memory.percent)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -103,6 +111,7 @@ struct ContentView: View {
             GroupBox("Sensors") {
                 VStack(alignment: .leading, spacing: 4) {
                     row("CPU", tempText)
+                    row("RAM", ramText)
                     row("Fan 1", rpmFan(snap?.rpm1, snap?.fan1))
                     row("Fan 2", rpmFan(snap?.rpm2, snap?.fan2))
                     if snap?.mapped != true {
@@ -280,6 +289,7 @@ struct ContentView: View {
     private func refresh() {
         snap = EC.read()
         battery = EC.battery()
+        memory = EC.memory()
         discrete = EC.panelOnDiscrete()
 
     }
