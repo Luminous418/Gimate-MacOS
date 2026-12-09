@@ -112,8 +112,8 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     row("CPU", tempText)
                     row("RAM", ramText)
-                    row("Fan 1", rpmFan(snap?.rpm1, snap?.fan1))
-                    row("Fan 2", rpmFan(snap?.rpm2, snap?.fan2))
+                    row("Fan 1", rpmFan(snap?.rpm1))
+                    row("Fan 2", rpmFan(snap?.rpm2))
                     if snap?.mapped != true {
                         Text(snap == nil ? "GiMATEEC.kext not loaded" : "EC not mapped")
                             .font(.caption).foregroundStyle(.secondary)
@@ -267,9 +267,8 @@ struct ContentView: View {
         .font(.callout)
     }
 
-    private func rpmFan(_ rpm: Int?, _ duty: Int?) -> String {
+    private func rpmFan(_ rpm: Int?) -> String {
         guard let rpm, rpm >= 0 else { return "--" }
-        if let duty { return "\(rpm) rpm  (\(duty) %)" }
         return "\(rpm) rpm"
     }
 
